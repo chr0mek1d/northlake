@@ -1,0 +1,469 @@
+@font-face {
+  font-family: Northlake Editorial;
+  src: url('SourceSerif4.ttf') format('truetype');
+  font-weight: 200 900;
+  font-display: swap;
+}
+
+.forum-shell {
+  --forum-ink: #eaf3f3;
+  --forum-deep: #122332;
+  --forum-gold: #d3b479;
+  --forum-ruled: color-mix(in srgb, var(--line) 75%, transparent);
+  --forum-muted: var(--secondary);
+  --rumour-paper: #252a35;
+  --rumour-border: #8e7861;
+  --rumour-mark: #e0b989;
+  min-height: 65vh;
+  background: var(--paper);
+  color: var(--text);
+}
+[data-theme=light] .forum-shell {
+  --rumour-paper: #f3eadc;
+  --rumour-border: #947a61;
+  --rumour-mark: #745021;
+}
+[data-theme=color-safe] .forum-shell {
+  --rumour-paper: #24354e;
+  --rumour-border: #d4a266;
+  --rumour-mark: #ffc98f;
+}
+
+.forum-masthead { border-block: 1px solid var(--forum-ruled); background: var(--panel); }
+.forum-masthead-inner {
+  min-height: 67px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 32px;
+}
+.forum-wordmark {
+  color: var(--text);
+  font-size: 1.15rem;
+  font-weight: 650;
+  letter-spacing: -.025em;
+  text-decoration: none;
+  padding-block: 8px;
+}
+.forum-nav { display: flex; flex-wrap: wrap; gap: 0 clamp(12px, 2.2vw, 36px); }
+.forum-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 62px;
+  padding: 8px 0;
+  border-bottom: 3px solid transparent;
+  color: var(--forum-muted);
+  font-size: .9rem;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.forum-nav a[aria-current=page] {
+  border-color: var(--accent);
+  color: var(--text);
+  font-weight: 640;
+}
+.forum-nav a:hover, .forum-link:hover { color: var(--accent-text); }
+.forum-link {
+  color: var(--accent-text);
+  font-weight: 540;
+  font-size: .94rem;
+  text-underline-offset: .26em;
+}
+.forum-link:focus-visible { outline-offset: 4px; }
+
+.forum-hub, .forum-news, .forum-notices, .forum-topics-section {
+  padding-top: clamp(24px, 5vw, 68px);
+  padding-bottom: clamp(40px, 6vw, 80px);
+}
+.forum-cover {
+  min-height: 390px;
+  display: grid;
+  grid-template-columns: minmax(0, .87fr) minmax(0, 1.13fr);
+  position: relative;
+  background: var(--forum-deep);
+  color: var(--forum-ink);
+  overflow: hidden;
+  border: 1px solid #536e7c;
+}
+.forum-cover-title {
+  padding: clamp(30px, 4.7vw, 76px);
+  align-self: center;
+  z-index: 1;
+}
+.forum-cover-title h1 {
+  margin: 0;
+  font: 520 clamp(2.7rem, 5vw, 5.2rem)/.98 Northlake Editorial, Georgia, serif;
+  letter-spacing: -.033em;
+}
+.forum-cover-title p {
+  margin: 23px 0 28px;
+  font-size: clamp(1rem, 1.4vw, 1.19rem);
+  line-height: 1.58;
+  color: #d5e0e1;
+}
+.forum-cover-image {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 59%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 58% center;
+  mask-image: linear-gradient(90deg, transparent 0, #000 29%);
+}
+.forum-cover .button.primary {
+  background: #d0e6e9;
+  color: #122332;
+  border-color: #d0e6e9;
+}
+.forum-cover .button.primary:hover { background: white; }
+.forum-home-layout {
+  display: grid;
+  grid-template-columns: 1.08fr .92fr;
+  gap: clamp(28px, 5vw, 72px);
+  margin-top: clamp(30px, 5vw, 68px);
+}
+.forum-home-topics > h2, .forum-home-destinations h2 {
+  margin: 0 0 10px;
+  font: 610 clamp(1.3rem, 2.1vw, 1.85rem)/1.22 Onest, sans-serif;
+  letter-spacing: -.025em;
+}
+.forum-home-topics ul { list-style: none; padding: 0; margin: 16px 0; }
+.forum-home-topics li {
+  border-top: 1px solid var(--forum-ruled);
+  padding: 17px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.forum-home-topics li:last-child { border-bottom: 1px solid var(--forum-ruled); }
+.forum-home-topics li a { text-decoration: none; font-weight: 570; }
+.forum-home-topics li a:hover { text-decoration: underline; }
+.forum-home-topics li span { color: var(--forum-muted); font-size: .86rem; }
+.forum-home-destinations { display: grid; gap: 12px; }
+.forum-home-destinations > section {
+  border-left: 3px solid var(--accent);
+  padding: 17px 23px;
+  background: var(--panel);
+}
+.forum-home-destinations > section h2 a { text-decoration: none; }
+.forum-home-destinations > section h2 a:hover { text-decoration: underline; }
+.forum-home-destinations > section p { color: var(--forum-muted); margin: 0; }
+.forum-home-destinations > .forum-home-news {
+  border-color: var(--light-gold);
+  background: transparent;
+  border-bottom: 1px solid var(--forum-ruled);
+}
+.forum-home-news h2 { font-family: Northlake Editorial, Georgia, serif; }
+.forum-home-destinations > .forum-home-rumours {
+  border-color: var(--rumour-border);
+  background: var(--rumour-paper);
+}
+
+.forum-section-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 28px;
+  margin-bottom: clamp(24px, 4vw, 52px);
+}
+.forum-section-heading h1 {
+  margin: 0 0 12px;
+  font: 600 clamp(2.15rem, 4.7vw, 4.4rem)/1.06 Onest, sans-serif;
+  letter-spacing: -.052em;
+}
+.forum-section-heading p {
+  color: var(--forum-muted);
+  max-width: 62ch;
+  margin: 0;
+}
+.forum-section-heading > .button { flex-shrink: 0; }
+
+.forum-news .forum-section-heading {
+  display: block;
+  padding-bottom: 20px;
+  border-bottom: 3px double var(--light-gold);
+}
+.forum-news .forum-section-heading h1 {
+  font-family: Northlake Editorial, Georgia, serif;
+  font-weight: 550;
+}
+.forum-news-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 3.8vw, 48px); align-items: start; }
+.news-story { border-top: 1px solid var(--forum-ruled); }
+.news-lead {
+  display: grid;
+  grid-template-columns: 1.13fr .87fr;
+  grid-column: 1 / -1;
+  border-top: 0;
+  background: var(--panel);
+}
+.news-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+.news-lead .news-image {
+  min-height: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+.news-copy { padding: clamp(20px, 3vw, 42px) 0; }
+.news-lead .news-copy { padding-inline: clamp(20px, 3vw, 42px); }
+.forum-kicker {
+  margin: 0 0 12px;
+  font-weight: 650;
+  font-size: .84rem;
+  color: var(--light-gold);
+}
+.news-copy h2 {
+  font: 570 clamp(1.6rem, 3.1vw, 2.75rem)/1.06 Northlake Editorial, Georgia, serif;
+  letter-spacing: -.02em;
+  margin-bottom: 16px;
+}
+.news-copy p { color: var(--forum-muted); }
+.news-copy .forum-kicker { color: var(--light-gold); }
+.news-copy details {
+  padding: 0;
+  border: 0;
+}
+.news-copy summary {
+  display: list-item;
+  padding: 6px 0;
+  color: var(--accent-text);
+  font-size: .95rem;
+  min-height: 38px;
+}
+.news-copy details p { margin: 8px 0 12px; }
+
+.notice-layout {
+  display: grid;
+  grid-template-columns: minmax(180px, 235px) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(24px, 5vw, 64px);
+}
+.notice-directory {
+  display: grid;
+  background: var(--panel);
+  border-top: 3px solid var(--accent);
+  padding: 18px 22px;
+}
+.notice-directory h2 { font-size: 1.12rem; margin-bottom: 10px; }
+.notice-directory a { padding-block: 8px; text-underline-offset: .23em; }
+.notice-entry {
+  display: grid;
+  grid-template-columns: minmax(135px, .34fr) minmax(0, 1fr);
+  gap: 14px 23px;
+  border-top: 1px solid var(--forum-ruled);
+  padding: 24px 0 28px;
+  scroll-margin-top: 18px;
+}
+.notice-entry:first-child { border-top: 2px solid var(--accent); }
+.notice-unit {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--accent-text);
+  font-weight: 620;
+  font-size: .88rem;
+}
+.notice-unit span + span { font-weight: 420; color: var(--forum-muted); }
+.notice-copy h2 { font-size: 1.48rem; line-height: 1.2; margin: 0 0 12px; }
+.notice-copy p { margin: 0 0 12px; color: var(--forum-muted); }
+
+.forum-topics-section { max-width: calc(1160px + 2 * var(--gutter)); }
+.forum-list-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(165px, .32fr);
+  gap: 13px;
+}
+.forum-list-tools label { display: block; font-size: .9rem; margin-bottom: 5px; }
+.forum-list-tools input, .forum-list-tools select { width: 100%; }
+.discussion-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.discussion-filters button {
+  min-height: 42px;
+  padding: 7px 14px;
+  background: transparent;
+  border: 1px solid var(--forum-ruled);
+  color: var(--text);
+  font: 500 .9rem Onest, sans-serif;
+  cursor: pointer;
+}
+.discussion-filters button[aria-pressed=true] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.forum-status { color: var(--forum-muted); margin: 15px 0 10px; font-size: .86rem; }
+.discussion-columns, .discussion-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px 92px;
+  gap: 10px;
+  align-items: center;
+}
+.discussion-columns {
+  color: var(--forum-muted);
+  min-height: 45px;
+  background: var(--panel);
+  padding: 7px 14px 7px 20px;
+  font-size: .85rem;
+}
+.discussion-columns > :nth-child(n+2) { text-align: center; }
+.discussion-row { padding: 17px 14px 17px 20px; border-bottom: 1px solid var(--forum-ruled); }
+.discussion-row:hover { background: var(--paper-alt); }
+.topic-info { min-width: 0; overflow-wrap: anywhere; }
+.topic-meta {
+  color: var(--accent-text);
+  font-size: .84rem;
+  margin: 0 0 6px;
+  line-height: 1.4;
+}
+.topic-info h2 {
+  margin: 0;
+  font-size: clamp(1.12rem, 2vw, 1.4rem);
+  line-height: 1.2;
+}
+.topic-info h2 a { text-decoration: none; }
+.topic-info h2 a:hover { text-decoration: underline; }
+.discussion-row .topic-metrics { grid-column: 2 / 4; }
+.topic-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  text-align: center;
+}
+.topic-metric { display: grid; gap: 2px; color: var(--forum-muted); }
+.topic-metric b { font-size: 1.05rem; color: var(--text); font-weight: 550; }
+.topic-metric > span { font-size: .78rem; }
+.discussion-row .topic-metric > span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+
+.rumour-heading { margin-bottom: 20px; }
+.rumour-heading h1 { font-family: Northlake Editorial, Georgia, serif; font-weight: 540; }
+.rumour-photo {
+  overflow: hidden;
+  position: relative;
+  margin: 0 0 28px;
+  border: 1px solid var(--rumour-border);
+}
+.rumour-photo img {
+  display: block;
+  width: 100%;
+  height: clamp(170px, 26vw, 340px);
+  object-fit: cover;
+  object-position: center 61%;
+}
+.rumour-photo figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  padding: 10px 15px;
+  background: var(--rumour-paper);
+  color: var(--forum-muted);
+  font-size: .85rem;
+}
+.rumour-photo a { text-underline-offset: .2em; }
+.rumour-wall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.rumour-note {
+  padding: clamp(16px, 2.1vw, 26px);
+  border-top: 2px dashed var(--rumour-border);
+  background: var(--rumour-paper);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.rumour-note .topic-meta, [data-forum-section=rumours] .thread-view .topic-meta { color: var(--rumour-mark); }
+.rumour-note h2 {
+  font-family: Northlake Editorial, Georgia, serif;
+  font-weight: 620;
+  font-size: clamp(1.24rem, 2vw, 1.62rem);
+}
+.rumour-excerpt {
+  color: var(--forum-muted);
+  font-size: .94rem;
+  margin: 10px 0 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.rumour-note .topic-metrics {
+  grid-template-columns: auto auto;
+  justify-content: start;
+  gap: 22px;
+  border-top: 1px solid var(--rumour-border);
+  padding-top: 10px;
+  text-align: left;
+}
+.rumour-note .topic-metric {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: baseline;
+  gap: 6px;
+}
+.forum-empty { margin: 0; padding: 18px 0; color: var(--forum-muted); }
+.rumour-wall .forum-empty { grid-column: 1 / -1; }
+
+.forum-shell .thread-view { max-width: 920px; margin: 0 auto; }
+.forum-thread-navigation { margin: 0 0 17px; }
+.forum-original-post {
+  background: var(--panel);
+  padding: clamp(18px, 4vw, 50px);
+  border-top: 3px solid var(--accent);
+}
+[data-forum-section=rumours] .forum-original-post {
+  background: var(--rumour-paper);
+  border-top: 3px dashed var(--rumour-border);
+}
+.forum-original-post h1 {
+  font-size: clamp(1.95rem, 4.2vw, 3.4rem);
+  letter-spacing: -.035em;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.thread-byline { color: var(--forum-muted); font-size: .9rem; margin-bottom: 14px; }
+.forum-shell .thread-body { margin-block: 12px 20px; line-height: 1.63; }
+.forum-shell .thread-replies-title { font-size: 1.45rem; margin-top: 26px; }
+.forum-shell .forum-reply { display: grid; grid-template-columns: minmax(130px, .28fr) minmax(0, 1fr); gap: 10px 24px; }
+.forum-shell .forum-reply h3 { font-size: .95rem; margin: 0; overflow-wrap: anywhere; }
+.forum-shell .forum-form h2 { font-size: 1.5rem; margin: 0; }
+.forum-shell .forum-form textarea { min-height: 110px; }
+.forum-bottom {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 15px;
+  padding-block: 16px 25px;
+  border-top: 1px solid var(--forum-ruled);
+  color: var(--forum-muted);
+  font-size: .88rem;
+}
+.forum-bottom p { margin: 0 0 9px; }
+
+@media (max-width: 1000px) {
+  .rumour-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .forum-cover-title { padding: clamp(23px, 4vw, 55px); }
+}
+@media (max-width: 760px) {
+  .forum-masthead-inner { padding-block-start: 4px; }
+  .forum-nav { width: 100%; }
+  .forum-nav a { min-height: 43px; font-size: .84rem; }
+  .forum-cover { display: flex; flex-direction: column; min-height: 0; }
+  .forum-cover-title { align-self: stretch; }
+  .forum-cover-image { position: static; width: 100%; height: auto; aspect-ratio: 2 / 1; mask-image: none; }
+  .forum-home-layout, .forum-news-grid, .news-lead, .notice-layout { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .forum-section-heading { align-items: flex-start; flex-direction: column; }
+  .forum-section-heading > .button { min-height: 44px; }
+  .news-lead .news-image { min-height: 0; height: auto; aspect-ratio: 16 / 9; }
+  .notice-directory { display: flex; flex-wrap: wrap; gap: 0 16px; }
+  .notice-directory h2 { width: 100%; margin-bottom: 5px; }
+}
+@media (max-width: 530px) {
+  .rumour-wall, .notice-entry, .forum-shell .forum-reply { grid-template-columns: minmax(0, 1fr); }
+  .notice-unit { flex-direction: row; flex-wrap: wrap; gap: 3px 12px; }
+  .discussion-columns, .discussion-row { grid-template-columns: minmax(0, 1fr) 46px 54px; gap: 5px; padding-inline: 8px; }
+  .discussion-columns { font-size: .64rem; }
+  .discussion-row .topic-metrics { gap: 5px; }
+  .forum-list-tools { grid-template-columns: minmax(0, 1fr); }
+  .forum-nav { column-gap: 13px; }
+  .forum-nav a { min-height: 39px; }
+}
