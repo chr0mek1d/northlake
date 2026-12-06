@@ -4,6 +4,7 @@
   if (!root) return;
 
   const labels = JSON.parse(document.querySelector('#book-labels').textContent);
+  const viewport = root.querySelector('.reader-viewport');
   const stage = root.querySelector('.reader-stage');
   const book = root.querySelector('.reader-book');
   const pages = root.querySelector('.reader-pages');
@@ -17,13 +18,13 @@
   const contents = root.querySelector('.reader-contents');
   const settings = root.querySelector('#reader-settings');
   const counter = root.querySelector('#book-counter');
+  const chapterTitle = root.querySelector('[data-current-chapter]');
   const announcement = root.querySelector('#book-announcement');
   const prev = root.querySelector('[data-book-prev]');
   const next = root.querySelector('[data-book-next]');
   const resume = root.querySelector('[data-book-resume]');
   const motion = root.querySelector('[data-reduce-motion]');
   const edges = [...book.querySelectorAll('[data-turn-edge]')];
-  const mobile = matchMedia('(max-width: 1200px)');
   const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const key = 'northlake-book-v2';
   const total = leaves.length;
@@ -35,7 +36,11 @@
   if (typeof saved !== 'object' || Array.isArray(saved)) saved = {};
 
   let current = 0;
-  let measuredWidth = 0;
+  let readingPage = 0;
+  let part = 0;
+  let single = true;
+  let layoutSize = '';
+  const partsByPage = new Map();
   let measureTimer;
   let coverTimer;
   let covering = false;
@@ -43,12 +48,21 @@
   let gesture = null;
   let swipe = null;
   const reduced = () => typeof saved.reduced === 'boolean' ? saved.reduced : systemMotion.matches;
-  const step = () => mobile.matches ? 1 : 2;
-  const targetInDirection = direction => current + direction * step();
+  const step = () => single ? 1 : 2;
   const chapterAt = page => Math.max(0, labels.chapterStarts.findLastIndex(start => start <= page));
   const inside = page => page >= 1 && page <= total;
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const busy = () => covering || activeTurn !== null;
+
+  function targetInDirection(direction) {
+    const nextPart = part + direction;
+    if (single && nextPart >= 0 && nextPart < pageParts(current).length) {
+      return { page: current, part: nextPart };
+    }
+    const page = current + direction * step();
+    if (!inside(page)) return null;
+    return { page, part: single && direction < 0 ? pageParts(page).length - 1 : 0 };
+  }
 
   function persist() {
     try { localStorage.setItem(key, JSON.stringify(saved)); return true; } catch { return false; }
@@ -80,13 +94,16 @@
     receipt.hidden = false;
     root.dataset.applicationState = 'sent';
     root.querySelector('#receipt-greeting').textContent = labels.greeting + clean(saved.name, 48);
-    if (focus) receipt.querySelector('h3').focus({ preventScroll: true });
+    if (focus && !receipt.closest('[data-leaf]').hidden) {
+      receipt.closest('.leaf-content').scrollTop = 0;
+      receipt.querySelector('h3').focus({ preventScroll: true });
+    }
   }
   if (saved.sent && saved.name) showReceipt();
 
   function updateResume() {
     const page = Number(saved.page);
-    resume.hidden = !(page > 1 && page <= total);
+    resume.hidden = !inside(page);
     if (!resume.hidden) {
       resume.textContent = labels.resume;
       resume.title = labels.chapterTitles[chapterAt(page)];
@@ -97,28 +114,34 @@
     try {
       const url = new URL(location.href);
       url.searchParams.delete('chapter');
-      if (current) url.searchParams.set('page', String(current));
+      if (current) url.searchParams.set('page', String(readingPage));
       else url.searchParams.delete('page');
+      const block = current && single ? pageParts(current)[part]?.start : 0;
+      if (block) url.searchParams.set('block', String(block));
+      else url.searchParams.delete('block');
       history.replaceState(null, '', url);
     } catch {}
   }
 
   function updateNavigation() {
-    const end = mobile.matches ? current : Math.min(current + 1, total);
-    counter.textContent = end === current
+    const end = single ? current : Math.min(current + 1, total);
+    const pageLabel = end === current
       ? [labels.page, current, labels.of, total].join(' ')
       : [labels.pagesLabel, current + '–' + end, labels.of, total].join(' ');
-    prev.disabled = current <= 1;
-    next.disabled = end >= total;
-    for (const edge of edges) edge.hidden = !inside(targetInDirection(Number(edge.dataset.turnEdge)));
+    const count = single ? pageParts(current).length : 1;
+    counter.textContent = count > 1 ? pageLabel + ' · ' + labels.part.toLowerCase() + ' ' + (part + 1) + '/' + count : pageLabel;
+    prev.textContent = targetInDirection(-1) ? labels.previous : labels.cover;
+    next.disabled = !targetInDirection(1);
+    for (const edge of edges) edge.hidden = !targetInDirection(Number(edge.dataset.turnEdge));
 
-    const chapter = chapterAt(current);
+    const chapter = chapterAt(readingPage);
+    chapterTitle.textContent = labels.chapterTitles[chapter];
+    chapterTitle.hidden = false;
     contents.querySelectorAll('[data-book-page]').forEach(button => {
       if (Number(button.dataset.bookPage) === labels.chapterStarts[chapter]) button.setAttribute('aria-current', 'page');
       else button.removeAttribute('aria-current');
     });
     announcement.textContent = labels.chapterTitles[chapter] + ', ' + counter.textContent;
-    contents.open = false;
     updateURL();
   }
 
@@ -133,47 +156,110 @@
     return clone;
   }
 
-  function measureBook(force = false) {
-    if (!current || mobile.matches) {
-      root.style.removeProperty('--leaf-height');
-      measuredWidth = 0;
-      return;
-    }
-    const width = book.offsetWidth;
-    if (!width || (!force && Math.abs(width - measuredWidth) < 1)) return;
-    const measure = document.createElement('div');
-    measure.className = 'reader-measure';
-    measure.setAttribute('aria-hidden', 'true');
-    measure.inert = true;
-    measure.style.width = width / 2 + 'px';
-    for (const leaf of leaves) {
-      const clone = cloneLeaf(leaf);
-      clone.style.height = 'auto';
-      clone.style.minHeight = '0';
-      measure.append(clone);
-    }
-    root.append(measure);
-    const needed = Math.max(...[...measure.children].map(element => element.getBoundingClientRect().height));
-    measure.remove();
-    root.style.setProperty('--leaf-height', Math.ceil(Math.max(860, needed + 14)) + 'px');
-    measuredWidth = width;
+  // Keep the author's paragraphs, illustrations and marginalia intact when
+  // arranging a logical page into consecutive reading frames on small screens.
+  function readingBlocks(leaf) {
+    return [...leaf.querySelectorAll('.book-prose > p, .leaf-content > .book-illustration, .leaf-content > .handwritten, .leaf-content > .reader-letter, [data-reading-block]')];
   }
 
-  function render(index) {
+  function showBlocks(leaf, range) {
+    for (const [index, block] of readingBlocks(leaf).entries()) {
+      block.hidden = Boolean(range && (index < range.start || index >= range.end));
+    }
+  }
+
+  function measureTray(width) {
+    const tray = document.createElement('div');
+    tray.className = 'reader-measure';
+    tray.setAttribute('aria-hidden', 'true');
+    tray.inert = true;
+    tray.style.width = width + 'px';
+    root.append(tray);
+    return tray;
+  }
+
+  function pageFits(leaf) {
+    const body = leaf.querySelector('.leaf-content');
+    return body.scrollHeight <= body.clientHeight + 1;
+  }
+
+  function pageParts(page) {
+    if (partsByPage.has(page)) return partsByPage.get(page);
+    const original = leaves[page - 1];
+    const blockCount = readingBlocks(original).length;
+    let parts = [{ start: 0, end: blockCount }];
+    if (blockCount > 1) {
+      const tray = measureTray(book.clientWidth);
+      const clone = cloneLeaf(original);
+      showBlocks(clone, null);
+      tray.append(clone);
+      if (!pageFits(clone)) {
+        parts = [];
+        for (let start = 0; start < blockCount;) {
+          let end = start + 1;
+          while (end < blockCount) {
+            showBlocks(clone, { start, end: end + 1 });
+            if (!pageFits(clone)) break;
+            end++;
+          }
+          parts.push({ start, end });
+          start = end;
+        }
+      }
+      tray.remove();
+    }
+    partsByPage.set(page, parts);
+    return parts;
+  }
+
+  function fitLayout(force = false) {
+    const style = getComputedStyle(viewport);
+    const height = Math.max(1, Math.floor(viewport.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)));
+    const size = viewport.clientWidth + '×' + height;
+    if (layoutSize === size && !force) return false;
+    layoutSize = size;
+    root.style.setProperty('--leaf-height', height + 'px');
+    partsByPage.clear();
+
+    single = viewport.clientWidth < 1040 || height < 620;
+    if (!single) {
+      root.classList.remove('is-single');
+      const tray = measureTray(book.clientWidth / 2);
+      for (const leaf of leaves) {
+        if (leaf.classList.contains('leaf-form')) continue;
+        const clone = cloneLeaf(leaf);
+        showBlocks(clone, null);
+        tray.append(clone);
+      }
+      single = ![...tray.children].every(pageFits);
+      tray.remove();
+    }
+    root.classList.toggle('is-single', single);
+    return true;
+  }
+
+  function render(index, position = {}) {
     const requested = clamp(index, 1, total);
-    current = mobile.matches ? requested : Math.floor((requested - 1) / 2) * 2 + 1;
+    current = single ? requested : Math.floor((requested - 1) / 2) * 2 + 1;
+    readingPage = requested;
+    const parts = single ? pageParts(current) : [];
+    part = !single ? 0 : Number.isInteger(position.block)
+      ? Math.max(0, parts.findLastIndex(range => range.start <= position.block))
+      : clamp(position.part || 0, 0, parts.length - 1);
     const spread = Math.floor((current - 1) / 2);
     spreads.forEach((element, i) => { element.hidden = i !== spread; });
     leaves.forEach((element, i) => {
-      element.hidden = mobile.matches ? i !== current - 1 : Math.floor(i / 2) !== spread;
+      element.hidden = single ? i !== current - 1 : Math.floor(i / 2) !== spread;
+      if (element.hidden) return;
+      showBlocks(element, single ? parts[part] : null);
+      const body = element.querySelector('.leaf-content');
+      body.scrollTop = 0;
+      if (pageFits(element)) body.removeAttribute('tabindex');
+      else body.tabIndex = 0;
     });
-    root.classList.remove('is-cover');
-    book.hidden = false;
-    measureBook();
-    controls.hidden = false;
-    actions.hidden = true;
     updateNavigation();
-    saved.page = current;
+    saved.page = readingPage;
+    saved.block = single ? parts[part].start : 0;
     persist();
     updateResume();
     for (let page = current - step(); page <= current + step() + 1; page++) {
@@ -182,10 +268,7 @@
   }
 
   function focusPage() {
-    leaves[current - 1]?.querySelector('h2')?.focus({ preventScroll: true });
-    if (stage.getBoundingClientRect().top < -20) {
-      stage.scrollIntoView({ block: 'start', behavior: 'instant' });
-    }
+    leaves[readingPage - 1]?.querySelector('h2')?.focus({ preventScroll: true });
   }
 
   function finishCover() {
@@ -197,17 +280,24 @@
     covering = false;
   }
 
-  function open(index = 1, animate = true) {
+  function open(index = 1, animate = true, block = 0) {
     if (busy() || current) return;
     const old = cover.getBoundingClientRect();
-    render(index);
+    root.classList.remove('is-cover');
+    book.hidden = false;
+    controls.hidden = false;
+    actions.hidden = true;
+    chapterTitle.hidden = false;
+    viewport.scrollTop = 0;
+    fitLayout(true);
+    render(index, { block });
     if (!animate || reduced()) {
       finishCover();
       focusPage();
       return;
     }
     const frame = book.getBoundingClientRect();
-    const width = mobile.matches ? frame.width : frame.width / 2;
+    const width = single ? frame.width : frame.width / 2;
     const left = frame.right - width;
     stage.style.setProperty('--cover-sx', String(old.width / width));
     stage.style.setProperty('--cover-sy', String(old.height / frame.height));
@@ -229,18 +319,21 @@
     actions.hidden = false;
     cover.hidden = false;
     current = 0;
+    readingPage = 0;
+    chapterTitle.hidden = true;
     root.classList.add('is-cover');
     updateURL();
     announcement.textContent = '';
     contents.open = false;
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    viewport.scrollTop = 0;
     openButton.focus({ preventScroll: true });
   }
 
-  function addFace(piece, leaf, kind, offset, width) {
+  function addFace(piece, leaf, kind, offset, width, range) {
     const face = document.createElement('div');
     face.className = 'sheet-face ' + kind;
     const copy = cloneLeaf(leaf);
+    showBlocks(copy, range);
     copy.style.width = width + 'px';
     copy.style.left = -offset + 'px';
     face.append(copy);
@@ -249,11 +342,10 @@
   }
 
   function beginTurn(target) {
-    const direction = target > current ? 1 : -1;
-    const single = mobile.matches;
+    const direction = target.page > current ? 1 : -1;
     const frontPage = single || direction < 0 ? current : current + 1;
-    const backPage = single || direction > 0 ? target : target + 1;
-    const underPage = single || direction < 0 ? target : target + 1;
+    const backPage = single || direction > 0 ? target.page : target.page + 1;
+    const underPage = single || direction < 0 ? target.page : target.page + 1;
     const front = leaves[frontPage - 1];
     const back = leaves[backPage - 1];
     const width = front.offsetWidth;
@@ -274,7 +366,11 @@
     underlay.style.insetInlineStart = !single && direction > 0 ? '50%' : '0';
     underlay.style.width = width + 'px';
     underlay.style.height = height + 'px';
-    underlay.append(cloneLeaf(leaves[underPage - 1]));
+    const targetRange = single ? pageParts(target.page)[target.part] : null;
+    const frontRange = single ? pageParts(current)[part] : null;
+    const underLeaf = cloneLeaf(leaves[underPage - 1]);
+    showBlocks(underLeaf, targetRange);
+    underlay.append(underLeaf);
 
     const pieces = Array.from({ length: pieceCount }, (_, index) => {
       const node = document.createElement('div');
@@ -283,8 +379,8 @@
       node.style.transformOrigin = (direction > 0 ? '0' : pitch + 'px') + ' 50%';
       const forwardOffset = index * pitch;
       const reverseOffset = (pieceCount - index - 1) * pitch;
-      const frontFace = addFace(node, front, 'sheet-front', direction > 0 ? forwardOffset : reverseOffset, width);
-      const backFace = addFace(node, back, 'sheet-back', direction > 0 ? reverseOffset : forwardOffset, width);
+      const frontFace = addFace(node, front, 'sheet-front', direction > 0 ? forwardOffset : reverseOffset, width, frontRange);
+      const backFace = addFace(node, back, 'sheet-back', direction > 0 ? reverseOffset : forwardOffset, width, targetRange);
       layer.append(node);
       return { node, frontFace, backFace };
     });
@@ -337,7 +433,7 @@
     book.classList.remove('is-turning', 'is-dragging');
     activeTurn = null;
     if (commit) {
-      render(turn.target);
+      render(turn.target.page, turn.target);
       focusPage();
     }
   }
@@ -357,18 +453,17 @@
     turn.frame = requestAnimationFrame(frame);
   }
 
-  function go(index) {
-    if (busy()) return;
-    if (index === 0) { toCover(); return; }
-    if (!inside(index)) return;
-    const target = mobile.matches ? index : Math.floor((index - 1) / 2) * 2 + 1;
-    if (target === current) { contents.open = false; return; }
+  function go(target) {
+    if (busy() || !target) return;
+    if (target.page === 0) { toCover(); return; }
+    if (!inside(target.page)) return;
+    const sameLeaf = single ? target.page === current : Math.floor((target.page - 1) / 2) === Math.floor((current - 1) / 2);
     contents.open = false;
-    if (reduced()) {
-      render(target);
+    if (reduced() || sameLeaf) {
+      render(target.page, target);
       focusPage();
     } else {
-      settle(beginTurn(target), true, 720);
+      settle(beginTurn(target), true, 440);
     }
   }
 
@@ -377,7 +472,7 @@
       if (busy() || gesture || event.button !== 0 || !event.isPrimary) return;
       const direction = Number(edge.dataset.turnEdge);
       const target = targetInDirection(direction);
-      if (!inside(target)) return;
+      if (!target) return;
       event.preventDefault();
       edge.setPointerCapture(event.pointerId);
       gesture = {
@@ -396,12 +491,12 @@
       gesture.lastX = event.clientX;
       gesture.distance = (gesture.x - event.clientX) * gesture.direction;
       if (Math.abs(gesture.distance) > 5) gesture.moved = true;
-      if (gesture.distance > 5 && !gesture.turn && !reduced()) {
+      if (gesture.distance > 5 && !gesture.turn && !reduced() && gesture.target.page !== current) {
         gesture.turn = beginTurn(gesture.target);
         book.classList.add('is-dragging');
       }
       if (!gesture.turn) return;
-      const factor = mobile.matches ? 1 : 2;
+      const factor = single ? 1 : 2;
       const displacement = clamp(gesture.distance / (gesture.turn.width * factor), 0, 1);
       paintTurn(gesture.turn, Math.acos(1 - 2 * displacement) / Math.PI);
     });
@@ -426,11 +521,11 @@
   }
 
   root.querySelectorAll('[data-book-open]').forEach(button => button.addEventListener('click', () => open()));
-  resume.addEventListener('click', () => open(Number(saved.page) || 1));
-  prev.addEventListener('click', () => go(targetInDirection(-1)));
+  resume.addEventListener('click', () => open(Number(saved.page) || 1, true, Number(saved.block) || 0));
+  prev.addEventListener('click', () => go(targetInDirection(-1) || { page: 0 }));
   next.addEventListener('click', () => go(targetInDirection(1)));
   contents.querySelectorAll('[data-book-page]').forEach(button => {
-    button.addEventListener('click', () => go(Number(button.dataset.bookPage)));
+    button.addEventListener('click', () => go({ page: Number(button.dataset.bookPage), part: 0 }));
   });
   const closeContents = () => {
     contents.open = false;
@@ -485,24 +580,21 @@
   });
   pages.addEventListener('pointercancel', () => { swipe = null; });
 
-  function reflowBook() {
+  function reflowBook(force = false) {
     if (!current) return;
     if (activeTurn) finishTurn(activeTurn.commit);
     if (covering) finishCover();
     gesture = null;
     const focused = document.activeElement?.closest('[data-leaf]');
-    render(focused ? Number(focused.dataset.leaf) : current);
+    const anchorPage = focused ? Number(focused.dataset.leaf) : readingPage;
+    const block = single && anchorPage === current ? pageParts(current)[part]?.start || 0 : 0;
+    if (fitLayout(force)) render(anchorPage, { block });
   }
-  mobile.addEventListener('change', reflowBook);
-  window.addEventListener('resize', () => {
+  new ResizeObserver(() => {
     clearTimeout(measureTimer);
-    measureTimer = setTimeout(() => {
-      if (activeTurn) finishTurn(activeTurn.commit);
-      gesture = null;
-      measureBook(true);
-    }, 140);
-  });
-  document.fonts.ready.then(() => measureBook(true));
+    measureTimer = setTimeout(reflowBook, 100);
+  }).observe(viewport);
+  document.fonts.ready.then(() => reflowBook(true));
 
   cover.addEventListener('pointermove', event => {
     if (reduced() || current || event.pointerType === 'touch') return;
@@ -535,7 +627,6 @@
     root.querySelector('.mobile-mail')?.setAttribute('data-caption', labels.sending);
     status.textContent = labels.sending;
     announcement.textContent = labels.sending;
-    if (mobile.matches) stage.scrollIntoView({ block: 'start', behavior: 'instant' });
     setTimeout(() => {
       saved.sent = true;
       const ok = persist();
@@ -565,5 +656,5 @@
   updateResume();
   const params = new URLSearchParams(location.search);
   const requested = Number(params.get('page')) || labels.chapterStarts[Number(params.get('chapter')) - 1];
-  if (Number.isInteger(requested) && inside(requested)) open(requested, false);
+  if (Number.isInteger(requested) && inside(requested)) open(requested, false, Number(params.get('block')) || 0);
 })();
