@@ -95,7 +95,10 @@
         item.hidden = group !== 'all' && item.dataset.atlasGroup !== group;
         if (item.hasAttribute('data-atlas-directory-item') && !item.hidden) shown++;
       }
-      for (const [slug, article] of previews) article.hidden = slug !== active;
+      for (const [slug, article] of previews) {
+        article.hidden = slug !== active;
+        if (article.hidden) article.querySelector('[data-campus-sample]')?.pause();
+      }
       for (const link of links) {
         if (link.dataset.atlasSelect === active) link.setAttribute('aria-current', 'location');
         else link.removeAttribute('aria-current');

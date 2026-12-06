@@ -286,6 +286,10 @@
 .atlas-preview h2:focus { outline: none; }
 .atlas-preview-description { font-size: 1rem; margin: 0 0 14px; }
 .atlas-preview-access { color: var(--secondary); font-size: .83rem; margin: 0 0 16px; }
+.atlas-sound { border-top: 1px solid var(--atlas-border); margin-top: 16px; padding-top: 12px; }
+.atlas-sound strong, .atlas-sound small { display: block; font-size: .84rem; }
+.atlas-sound small { color: var(--secondary); }
+.atlas-sound audio { display: block; width: 100%; height: 38px; margin: 7px 0; }
 .atlas-preview-actions { display: grid; gap: 7px; }
 .atlas-preview-actions .button { width: 100%; min-height: 43px; padding: 10px 12px; font-size: .89rem; border-radius: 5px; }
 .atlas-walk-button {
