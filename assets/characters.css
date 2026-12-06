@@ -1,0 +1,59 @@
+.student-portrait-avatar {
+  width: 84px;
+  height: 100px;
+  background: #e8e7e4;
+}
+
+.student-portrait-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.student-card .character-chat {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 8px 14px;
+  margin-top: 16px;
+  font-size: .9rem;
+}
+
+.character-profile-portrait {
+  width: min(100%, 300px);
+  margin: 0;
+  align-self: start;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #e8e7e4;
+}
+
+.character-profile-portrait img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.character-profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-block: 20px 12px;
+}
+
+@media (max-width: 480px) {
+  .student-portrait-avatar {
+    width: 58px;
+    height: 70px;
+  }
+
+  .student-portrait-avatar + .student-meta {
+    min-height: 70px;
+    padding-right: 70px;
+  }
+
+  .character-profile-portrait {
+    width: min(100%, 240px);
+  }
+}
