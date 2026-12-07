@@ -5,7 +5,7 @@ const locale=english?'en-CA':'ru-RU';
 const themeSelect=document.querySelector('#theme-select');
 function rememberTheme(value){document.documentElement.dataset.theme=value;try{const current=new URL(location.href);current.searchParams.set('theme',value);history.replaceState(null,'',current)}catch{};try{localStorage.setItem('northlake-theme',value)}catch{}if(themeSelect)themeSelect.value=value;document.querySelectorAll('a[href]').forEach(a=>{const target=new URL(a.href,location.href);if(target.origin===location.origin&&target.pathname.endsWith('.html')){target.searchParams.set('theme',value);a.href=target.href}})}
 if(themeSelect){rememberTheme(document.documentElement.dataset.theme);themeSelect.addEventListener('change',()=>rememberTheme(themeSelect.value))}
-document.querySelectorAll('[data-language-switch]').forEach(a=>a.addEventListener('click',()=>{const destination=new URL(a.href,location.href);destination.search=location.search;if(document.querySelector('[data-cedar-menu], [data-campus-atlas]'))destination.hash=location.hash;destination.searchParams.set('theme',document.documentElement.dataset.theme);a.href=destination.href}));
+document.querySelectorAll('[data-language-switch]').forEach(a=>a.addEventListener('click',()=>{const destination=new URL(a.href,location.href);destination.search=location.search;if(document.querySelector('[data-cedar-menu], [data-campus-atlas], [data-housing]'))destination.hash=location.hash;destination.searchParams.set('theme',document.documentElement.dataset.theme);a.href=destination.href}));
 document.querySelectorAll('[data-interest]').forEach(button=>button.addEventListener('click',()=>{const value=button.dataset.interest;document.querySelectorAll('[data-interest]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));document.querySelectorAll('[data-interest-item]').forEach(item=>item.hidden=value!=='all'&&item.dataset.interestItem!==value)}));
 const menu=document.querySelector('.menu-toggle');
 const nav=document.querySelector('#main-nav-links');
@@ -48,17 +48,46 @@ if(markers.length){
  window.addEventListener('popstate',()=>selectPlace(new URLSearchParams(location.search).get('place')||'central-quad',false));
 }
 
-const planButtons=Array.from(document.querySelectorAll('[data-plan]'));
-if(planButtons.length){
- function selectPlan(slug,update=true){
-  if(!planButtons.some(b=>b.dataset.plan===slug))slug='four-bedroom';
-  planButtons.forEach(b=>{const active=b.dataset.plan===slug;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});
-  document.querySelectorAll('[data-plan-panel]').forEach(p=>p.hidden=p.dataset.planPanel!==slug);
-  if(update){const url=new URL(location.href);url.searchParams.set('plan',slug);try{history.replaceState(null,'',url)}catch{}}
+const housingExplorer=document.querySelector('[data-housing]');
+if(housingExplorer){
+ const choices=[...housingExplorer.querySelectorAll('[data-plan]')];
+ const panels=[...housingExplorer.querySelectorAll('[data-plan-panel]')];
+ const views=[...housingExplorer.querySelectorAll('[data-housing-view-choice]')];
+ const media=housingExplorer.querySelectorAll('[data-housing-view]');
+ let plan=housingExplorer.dataset.housing;
+ let view='interior';
+
+ function showHousing(){
+  for(const choice of choices){
+   const active=choice.dataset.plan===plan;
+   choice.classList.toggle('active',active);
+   choice.setAttribute('aria-pressed',String(active));
+  }
+  for(const panel of panels) panel.hidden=panel.dataset.planPanel!==plan;
+  for(const choice of views) choice.setAttribute('aria-pressed',String(choice.dataset.housingViewChoice===view));
+  for(const item of media) item.hidden=item.dataset.housingView!==view;
  }
- planButtons.forEach(b=>b.addEventListener('click',()=>selectPlan(b.dataset.plan)));
- selectPlan(new URLSearchParams(location.search).get('plan')||'four-bedroom',false);
- window.addEventListener('popstate',()=>selectPlan(new URLSearchParams(location.search).get('plan')||'four-bedroom',false));
+ function readHousing(){
+  const url=new URL(location.href);
+  const requested=url.searchParams.get('plan')??url.hash.match(/^#plan-(.+)$/)?.[1];
+  plan=choices.some(choice=>choice.dataset.plan===requested)?requested:housingExplorer.dataset.housing;
+  view=url.searchParams.get('view')==='plan'?'plan':'interior';
+  showHousing();
+ }
+ function updateHousing(){
+  const url=new URL(location.href);
+  url.searchParams.set('plan',plan);
+  if(view==='plan')url.searchParams.set('view',view);
+  else url.searchParams.delete('view');
+  if(url.hash.startsWith('#plan-'))url.hash='plan-'+plan;
+  try{history.replaceState(null,'',url)}catch{}
+  showHousing();
+ }
+ for(const switcher of housingExplorer.querySelectorAll('[data-housing-switch]')) switcher.hidden=false;
+ for(const choice of choices) choice.addEventListener('click',()=>{plan=choice.dataset.plan;updateHousing()});
+ for(const choice of views) choice.addEventListener('click',()=>{view=choice.dataset.housingViewChoice;updateHousing()});
+ readHousing();
+ window.addEventListener('popstate',readHousing);
 }
 
 const budget=document.querySelector('[data-budget]');
