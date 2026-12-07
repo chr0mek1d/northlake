@@ -109,11 +109,13 @@
   const link = (href, label) => `<a class="portal-link" href="${escape(href)}">${escape(label)}</a>`;
   const action = (name, label) => `<button type="button" class="portal-text-button" data-portal-view="${name}">${escape(label)}</button>`;
   const mapLink = slug => link(places[slug].map, t.onMap);
+  const placeLink = slug => link(places[slug].page, places[slug].name);
   const classLink = (index, label) =>
     `<button type="button" class="portal-text-button" data-portal-course="${index}">${escape(label)}</button>`;
   const moved = () => track.id === 'music-production-sound-design';
 
   function eventsForDay() {
+    if (track.expanded) return day === 4 ? [['16:00', track.exercise.title, t.taskDue, '', action('lab', t.openTask)]] : [];
     if (day === 0) return [['08:45', t.orientation, t.orientationDesc, 'student-services', link(links.access, t.accessDetails)]];
     if (day === 1) return [['12:50', t.lunch, t.lunchDesc, 'cedar-shore-cafe', link(links.cafeMenu, t.cafeMenu)]];
     if (day === 4) return [
@@ -140,7 +142,7 @@
           <div>
             ${note ? `<span class="portal-session-note">${note}</span>` : ''}
             <h3>${escape(title)}</h3><p>${escape(text)}</p>
-            <div class="portal-session-links">${place ? `<span>${escape(places[place].name)}</span>${mapLink(place)}` : ''}${extra}</div>
+            <div class="portal-session-links">${place ? `${placeLink(place)}${mapLink(place)}` : ''}${extra}</div>
           </div>
         </li>`).join('')}
       </ol>`;
@@ -155,7 +157,7 @@
       </div>
       <article class="portal-course-details">
         <h3>${escape(subject.name)}</h3>
-        <div class="portal-session-links"><span>${escape(places[subject.place].name)}</span>${mapLink(subject.place)}</div>
+        <div class="portal-session-links">${placeLink(subject.place)}${mapLink(subject.place)}</div>
         <h4>${t.activities}</h4>
         <ol>${subject.sessions.map(session => `<li>${escape(session)}</li>`).join('')}</ol>
         <h4>${t.materials}</h4><p>${escape(subject.materials)}</p>
@@ -242,6 +244,7 @@
   }
 
   function updateAside() {
+    root.querySelector('[data-portal-kicker]').textContent = track.professional ? t.professionalWeek : t.introductoryWeek;
     root.querySelector('[data-portal-task-title]').textContent = track.exercise.title;
     root.querySelector('[data-portal-task-status]').textContent = progress();
     root.classList.toggle('portal-complete', complete());
