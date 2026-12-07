@@ -35,7 +35,8 @@
     const panHint = root.querySelector('[data-atlas-pan-hint]');
     const levels = [1, 1.4, 1.85, 2.45];
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-    let active = 'central-quad';
+    const initialPlace = root.dataset.atlasInitial ?? previews.keys().next().value;
+    let active = initialPlace;
     let group = 'all';
     let walking = false;
     let zoom = 0;
@@ -121,7 +122,7 @@
     function readURL() {
       const params = new URLSearchParams(location.search);
       const selected = params.get('place');
-      active = previews.has(selected) ? selected : 'central-quad';
+      active = previews.has(selected) ? selected : initialPlace;
       const requestedGroup = params.get('group');
       const activeGroup = pins.find(pin => pin.dataset.atlasSelect === active).dataset.atlasGroup;
       group = activeGroup === requestedGroup ? requestedGroup : 'all';

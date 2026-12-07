@@ -45,13 +45,14 @@
   justify-content: space-between;
   gap: 18px 34px;
 }
+.atlas-heading > div { min-width: 0; }
 .atlas-heading h1, .campus-place-heading h1, .cedar-menu-heading h1 {
   font-size: clamp(2.45rem, 5vw, 4.65rem);
   letter-spacing: -.055em;
   line-height: 1.02;
   margin: 0;
 }
-.atlas-heading h1 { font-size: clamp(2.35rem, 4.5vw, 4rem); }
+.atlas-heading h1 { font-size: clamp(2.35rem, 4.5vw, 4rem); overflow-wrap: anywhere; }
 .atlas-heading p {
   max-width: 72ch;
   color: var(--secondary);
@@ -206,6 +207,11 @@
 .atlas-landmark-woods { top: 5%; left: 41%; }
 .atlas-landmark-water { top: 32%; right: 7%; }
 .atlas-landmark-arrival { bottom: 3%; left: 30%; }
+.atlas-landmark-connector { bottom: 9%; left: 3%; }
+.atlas-landmark-parking { top: 61%; right: 3%; }
+@media (max-width: 360px) {
+  .atlas-heading h1 { font-size: clamp(1.65rem, 8.5vw, 1.95rem); }
+}
 .atlas-zoom {
   position: absolute;
   z-index: 4;
